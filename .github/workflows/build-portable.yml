@@ -1,12 +1,11 @@
-
-name: Build HUAN LUYEN MORSE V2.9 Portable
+name: Build HUAN LUYEN MORSE V2.10 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_9_SOURCE.zip"
+      - "MORSE_TRAINER_V2_10_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -16,25 +15,25 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Extract source archive
-        shell: pwsh
-        run: |
-          if (!(Test-Path "MORSE_TRAINER_V2_9_SOURCE.zip")) {
-            throw "Khong tim thay MORSE_TRAINER_V2_9_SOURCE.zip o thu muc goc."
-          }
-          Expand-Archive -Path "MORSE_TRAINER_V2_9_SOURCE.zip" -DestinationPath "_source" -Force
-          Copy-Item "_source/*" "." -Recurse -Force
-          if (!(Test-Path "main.py")) { throw "Khong tim thay main.py sau khi giai nen." }
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Extract source ZIP
+        shell: pwsh
+        run: |
+          $zip = "MORSE_TRAINER_V2_10_SOURCE.zip"
+          if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
+          Expand-Archive -Path $zip -DestinationPath "source" -Force
+          if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
+          if (!(Test-Path "source/morse_trainer/assets/blue_header.png")) { throw "Blue header asset missing." }
+
+      - name: Install Python dependencies
+        working-directory: source
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
@@ -42,22 +41,28 @@ jobs:
           python -m pip install pyinstaller
 
       - name: Download Vietnamese offline voice
+        working-directory: source
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path models | Out-Null
           $base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx" -OutFile "models/vi_VN-vais1000-medium.onnx"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx.json" -OutFile "models/vi_VN-vais1000-medium.onnx.json"
+          if ((Get-Item "models/vi_VN-vais1000-medium.onnx").Length -lt 1000000) {
+            throw "Vietnamese voice model download appears incomplete."
+          }
 
       - name: Check Python syntax
+        working-directory: source
         shell: pwsh
         run: |
           Get-ChildItem -Recurse -Filter *.py | ForEach-Object {
             python -m py_compile $_.FullName
-            if ($LASTEXITCODE -ne 0) { throw "Python syntax error: $($_.FullName)" }
+            if ($LASTEXITCODE -ne 0) { throw "Syntax error: $($_.FullName)" }
           }
 
-      - name: Build portable application
+      - name: Build Portable EXE
+        working-directory: source
         shell: pwsh
         run: |
           pyinstaller `
@@ -65,7 +70,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.9" `
+            --name "HUAN_LUYEN_MORSE_V2.10" `
             --hidden-import lameenc `
             --collect-all piper `
             --collect-all piper_phonemize `
@@ -77,20 +82,24 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.9/HUAN_LUYEN_MORSE_V2.9.exe")) {
-            throw "Khong tao duoc file EXE."
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.10/HUAN_LUYEN_MORSE_V2.10.exe")) {
+            throw "Portable EXE was not created."
           }
 
-      - name: Package portable
+      - name: Package Portable ZIP
+        working-directory: source
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/HUAN_LUYEN_MORSE_V2.9/*" `
-            -DestinationPath "HUAN_LUYEN_MORSE_V2.9_PORTABLE.zip" -Force
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Compress-Archive `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.10/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.10_PORTABLE.zip" `
+            -Force
 
-      - name: Upload portable
+      - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.9_PORTABLE
-          path: HUAN_LUYEN_MORSE_V2.9_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.10_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.10_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
