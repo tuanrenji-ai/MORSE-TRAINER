@@ -1,4 +1,3 @@
-
 name: Build MORSE TRAINER Portable
 
 on:
@@ -19,12 +18,12 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_6_SOURCE.zip"
-          if (!(Test-Path $zip)) { throw "Khong tim thay source ZIP" }
+          $zip = "MORSE_TRAINER_V2_8_SOURCE.zip"
+          if (!(Test-Path $zip)) { throw "Khong tim thay $zip o thu muc goc repository" }
           New-Item -ItemType Directory -Force -Path "_source" | Out-Null
           Expand-Archive -Path $zip -DestinationPath "_source" -Force
           Copy-Item "_source/*" "." -Recurse -Force
-          if (!(Test-Path "main.py")) { throw "Missing main.py" }
+          if (!(Test-Path "main.py")) { throw "Khong tim thay main.py sau khi giai nen source" }
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -38,61 +37,18 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Download Vietnamese offline voice
+      - name: Download offline Vietnamese voice
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path models | Out-Null
           $base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx" -OutFile "models/vi_VN-vais1000-medium.onnx"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx.json" -OutFile "models/vi_VN-vais1000-medium.onnx.json"
-          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx")) { throw "Missing TTS model" }
-          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx.json")) { throw "Missing TTS config" }
+          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx")) { throw "Missing Vietnamese TTS model" }
+          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx.json")) { throw "Missing Vietnamese TTS config" }
 
-      - name: Build Portable
+      - name: Build optimized portable
         shell: pwsh
-        run: |
-          pyinstaller `
-            --noconfirm `
-            --clean `
-            --windowed `
-            --onedir `
-            --name "MORSE TRAINER" `
-            --hidden-import lameenc `
-            --collect-all piper `
-            --collect-all piper_phonemize `
-            --collect-all onnxruntime `
-            --add-data "models;models" `
-            --add-data "morse_trainer/assets;morse_trainer/assets" `
-            --exclude-module PySide6.QtWebEngineCore `
-            --exclude-module PySide6.QtWebEngineWidgets `
-            --exclude-module PySide6.QtWebEngineQuick `
-            --exclude-module PySide6.QtQuick3D `
-            --exclude-module PySide6.QtDesigner `
-            --exclude-module PySide6.QtQml `
-            --exclude-module PySide6.QtQuick `
-            --exclude-module PySide6.QtRemoteObjects `
-            --exclude-module PySide6.QtScxml `
-            --exclude-module PySide6.QtSensors `
-            --exclude-module PySide6.QtTest `
-            --exclude-module PySide6.QtWebSockets `
-            --exclude-module PySide6.QtWebView `
-            main.py
 
-          if (!(Test-Path "dist/MORSE TRAINER/MORSE TRAINER.exe")) {
-            throw "Build failed"
-          }
 
-      - name: Package Portable
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path portable/data | Out-Null
-          Copy-Item "dist/MORSE TRAINER/*" "portable/" -Recurse -Force
-          Compress-Archive -Path "portable/*" -DestinationPath "MORSE-TRAINER-PORTABLE-V2.6.zip" -CompressionLevel Optimal -Force
 
-      - name: Upload Portable
-        uses: actions/upload-artifact@v4
-        with:
-          name: MORSE-TRAINER-PORTABLE-V2.6
-          path: MORSE-TRAINER-PORTABLE-V2.6.zip
-          if-no-files-found: error
-          retention-days: 30
