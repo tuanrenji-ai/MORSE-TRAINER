@@ -1,5 +1,5 @@
 
-name: Build MORSE TRAINER V1.4 Portable
+name: Build MORSE TRAINER V2.0 Portable
 
 on:
   workflow_dispatch:
@@ -14,24 +14,21 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      # 1. Lấy mã nguồn từ GitHub
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Cài đặt Python
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      # 3. Giải nén mã nguồn V1.4
-      - name: Extract V1.4 source
+      - name: Extract V2.0 source
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V1_4_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_0_SOURCE.zip"
 
           if (!(Test-Path $zip)) {
-            throw "Khong tim thay $zip trong thu muc goc GitHub"
+            throw "Khong tim thay file ma nguon V2.0"
           }
 
           Expand-Archive -Path $zip -DestinationPath "source" -Force
@@ -41,19 +38,9 @@ jobs:
           }
 
           if (!(Test-Path "source/requirements.txt")) {
-            throw "Khong tim thay source/requirements.txt"
+            throw "Khong tim thay requirements.txt"
           }
 
-          if (!(Test-Path "source/morse_trainer/ui.py")) {
-            throw "Khong tim thay source/morse_trainer/ui.py"
-          }
-
-          Remove-Item "source/__pycache__" -Recurse -Force -ErrorAction SilentlyContinue
-
-          Get-ChildItem "source/morse_trainer" -Directory -Filter "__pycache__" |
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-
-      # 4. Cài đặt thư viện
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -61,7 +48,6 @@ jobs:
           pip install -r source/requirements.txt
           pip install pyinstaller
 
-      # 5. Build Portable
       - name: Build Portable
         shell: pwsh
         run: |
@@ -90,10 +76,9 @@ jobs:
             main.py
 
           if (!(Test-Path "dist/MORSE TRAINER/MORSE TRAINER.exe")) {
-            throw "Build that bai: khong tim thay file EXE"
+            throw "Khong tao duoc file EXE"
           }
 
-      # 6. Đóng gói Portable
       - name: Package Portable
         shell: pwsh
         run: |
@@ -103,22 +88,20 @@ jobs:
 
           Compress-Archive `
             -Path "portable/*" `
-            -DestinationPath "MORSE-TRAINER-V1.4-PORTABLE.zip" `
+            -DestinationPath "MORSE-TRAINER-V2.0-PORTABLE.zip" `
             -CompressionLevel Optimal `
             -Force
 
-      # 7. Kiểm tra dung lượng
-      - name: Check package size
+      - name: Check size
         shell: pwsh
         run: |
-          $size = (Get-Item "MORSE-TRAINER-V1.4-PORTABLE.zip").Length / 1MB
+          $size = (Get-Item "MORSE-TRAINER-V2.0-PORTABLE.zip").Length / 1MB
           Write-Host "Portable size: $([math]::Round($size, 2)) MB"
 
-      # 8. Xuất file Portable
       - name: Upload Portable
         uses: actions/upload-artifact@v4
         with:
-          name: MORSE-TRAINER-V1.4-PORTABLE
-          path: MORSE-TRAINER-V1.4-PORTABLE.zip
+          name: MORSE-TRAINER-V2.0-PORTABLE
+          path: MORSE-TRAINER-V2.0-PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
