@@ -19,12 +19,16 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_1_SOURCE.zip"
-          if (!(Test-Path $zip)) { throw "Khong tim thay $zip o thu muc goc repository" }
+          $zip = "MORSE_TRAINER_V2_2_SOURCE.zip"
+          if (!(Test-Path $zip)) {
+            throw "Khong tim thay $zip o thu muc goc repository"
+          }
           New-Item -ItemType Directory -Force -Path "_source" | Out-Null
           Expand-Archive -Path $zip -DestinationPath "_source" -Force
           Copy-Item "_source/*" "." -Recurse -Force
-          if (!(Test-Path "main.py")) { throw "Khong tim thay main.py sau khi giai nen source" }
+          if (!(Test-Path "main.py")) {
+            throw "Khong tim thay main.py sau khi giai nen"
+          }
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -38,17 +42,22 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Download offline Vietnamese voice
+      - name: Download Vietnamese offline voice
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path models | Out-Null
           $base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx" -OutFile "models/vi_VN-vais1000-medium.onnx"
           Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx.json" -OutFile "models/vi_VN-vais1000-medium.onnx.json"
-          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx")) { throw "Missing Vietnamese TTS model" }
-          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx.json")) { throw "Missing Vietnamese TTS config" }
 
-      - name: Build optimized portable
+          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx")) {
+            throw "Missing Vietnamese TTS model"
+          }
+          if (!(Test-Path "models/vi_VN-vais1000-medium.onnx.json")) {
+            throw "Missing Vietnamese TTS config"
+          }
+
+      - name: Build Portable
         shell: pwsh
         run: |
           pyinstaller `
@@ -81,23 +90,17 @@ jobs:
             throw "Khong tao duoc MORSE TRAINER.exe"
           }
 
-      - name: Package portable
+      - name: Package Portable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path portable/data | Out-Null
           Copy-Item "dist/MORSE TRAINER/*" "portable/" -Recurse -Force
-          Compress-Archive -Path "portable/*" -DestinationPath "MORSE-TRAINER-PORTABLE-V2.1.zip" -CompressionLevel Optimal -Force
+          Compress-Archive -Path "portable/*" -DestinationPath "MORSE-TRAINER-PORTABLE-V2.2.zip" -CompressionLevel Optimal -Force
 
-      - name: Report package size
-        shell: pwsh
-        run: |
-          $size = (Get-Item "MORSE-TRAINER-PORTABLE-V2.1.zip").Length / 1MB
-          Write-Host "Portable size (including offline Vietnamese TTS): $([math]::Round($size, 2)) MB"
-
-      - name: Upload portable artifact
+      - name: Upload Portable
         uses: actions/upload-artifact@v4
         with:
-          name: MORSE-TRAINER-PORTABLE-V2.1
-          path: MORSE-TRAINER-PORTABLE-V2.1.zip
+          name: MORSE-TRAINER-PORTABLE-V2.2
+          path: MORSE-TRAINER-PORTABLE-V2.2.zip
           if-no-files-found: error
           retention-days: 30
