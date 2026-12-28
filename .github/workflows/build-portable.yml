@@ -1,13 +1,12 @@
 
-name: Build MORSE TRAINER V2.8 Portable
+name: Build HUAN LUYEN MORSE V2.9 Portable
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_8_SOURCE.zip"
+      - "MORSE_TRAINER_V2_9_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -16,123 +15,82 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Extract source archive
+        shell: pwsh
+        run: |
+          if (!(Test-Path "MORSE_TRAINER_V2_9_SOURCE.zip")) {
+            throw "Khong tim thay MORSE_TRAINER_V2_9_SOURCE.zip o thu muc goc."
+          }
+          Expand-Archive -Path "MORSE_TRAINER_V2_9_SOURCE.zip" -DestinationPath "_source" -Force
+          Copy-Item "_source/*" "." -Recurse -Force
+          if (!(Test-Path "main.py")) { throw "Khong tim thay main.py sau khi giai nen." }
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-
-      - name: Verify source ZIP
-        shell: pwsh
-        run: |
-          $zip = "MORSE_TRAINER_V2_8_SOURCE.zip"
-          if (!(Test-Path $zip)) {
-            Write-Error "Không tìm thấy $zip trong thư mục gốc repository."
-            exit 1
-          }
-
-      - name: Extract source
-        shell: pwsh
-        run: |
-          Expand-Archive `
-            -Path "MORSE_TRAINER_V2_8_SOURCE.zip" `
-            -DestinationPath "source" `
-            -Force
-
-          Get-ChildItem -Recurse source
-
-      - name: Locate requirements
-        shell: pwsh
-        run: |
-          $req = Get-ChildItem -Path source -Filter requirements.txt -Recurse |
-            Select-Object -First 1
-
-          if (!$req) {
-            Write-Error "Không tìm thấy requirements.txt"
-            exit 1
-          }
-
-          "REQ_PATH=$($req.FullName)" >> $env:GITHUB_ENV
-          "SOURCE_DIR=$($req.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Install dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r "$env:REQ_PATH"
+          python -m pip install -r requirements.txt
           python -m pip install pyinstaller
+
+      - name: Download Vietnamese offline voice
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path models | Out-Null
+          $base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium"
+          Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx" -OutFile "models/vi_VN-vais1000-medium.onnx"
+          Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx.json" -OutFile "models/vi_VN-vais1000-medium.onnx.json"
 
       - name: Check Python syntax
         shell: pwsh
         run: |
-          Get-ChildItem "$env:SOURCE_DIR" -Filter *.py -Recurse |
-            ForEach-Object {
-              python -m py_compile $_.FullName
-              if ($LASTEXITCODE -ne 0) {
-                throw "Lỗi cú pháp: $($_.FullName)"
-              }
-            }
-
-      - name: Locate main.py
-        shell: pwsh
-        run: |
-          $main = Get-ChildItem "$env:SOURCE_DIR" -Filter main.py -Recurse |
-            Select-Object -First 1
-
-          if (!$main) {
-            Write-Error "Không tìm thấy main.py"
-            exit 1
+          Get-ChildItem -Recurse -Filter *.py | ForEach-Object {
+            python -m py_compile $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Python syntax error: $($_.FullName)" }
           }
 
-          "MAIN_FILE=$($main.FullName)" >> $env:GITHUB_ENV
-          "MAIN_DIR=$($main.Directory.FullName)" >> $env:GITHUB_ENV
-
-      - name: Build Portable EXE
+      - name: Build portable application
         shell: pwsh
         run: |
-          Set-Location "$env:MAIN_DIR"
-
           pyinstaller `
             --noconfirm `
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.8" `
-            --collect-all PySide6 `
-            --collect-all numpy `
+            --name "HUAN_LUYEN_MORSE_V2.9" `
             --hidden-import lameenc `
-            "$env:MAIN_FILE"
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "PyInstaller build thất bại."
+            --collect-all piper `
+            --collect-all piper_phonemize `
+            --collect-all onnxruntime `
+            --add-data "models;models" `
+            --add-data "morse_trainer/assets;morse_trainer/assets" `
+            --exclude-module PySide6.QtWebEngineCore `
+            --exclude-module PySide6.QtWebEngineWidgets `
+            --exclude-module PySide6.QtQuick `
+            --exclude-module PySide6.QtQml `
+            main.py
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.9/HUAN_LUYEN_MORSE_V2.9.exe")) {
+            throw "Khong tao duoc file EXE."
           }
 
-      - name: Package Portable
+      - name: Package portable
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Compress-Archive -Path "dist/HUAN_LUYEN_MORSE_V2.9/*" `
+            -DestinationPath "HUAN_LUYEN_MORSE_V2.9_PORTABLE.zip" -Force
 
-          $dist = Join-Path "$env:MAIN_DIR" "dist/HUAN_LUYEN_MORSE_V2.8"
-
-          if (!(Test-Path $dist)) {
-            Write-Error "Không tìm thấy thư mục Portable sau khi build."
-            exit 1
-          }
-
-          Compress-Archive `
-            -Path "$dist/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.8_PORTABLE.zip" `
-            -Force
-
-      - name: Upload Portable artifact
+      - name: Upload portable
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.8_PORTABLE
-          path: release/HUAN_LUYEN_MORSE_V2.8_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.9_PORTABLE
+          path: HUAN_LUYEN_MORSE_V2.9_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
