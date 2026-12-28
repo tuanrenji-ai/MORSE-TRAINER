@@ -1,5 +1,5 @@
 
-name: Build MORSE TRAINER V1.3 Portable
+name: Build MORSE TRAINER V1.4 Portable
 
 on:
   workflow_dispatch:
@@ -14,21 +14,21 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      # 1. Lấy file từ GitHub
+      # 1. Lấy mã nguồn từ GitHub
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Cài Python
+      # 2. Cài đặt Python
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      # 3. Giải nén ZIP mã nguồn V1.3
-      - name: Extract V1.3 source
+      # 3. Giải nén mã nguồn V1.4
+      - name: Extract V1.4 source
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V1_3_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V1_4_SOURCE.zip"
 
           if (!(Test-Path $zip)) {
             throw "Khong tim thay $zip trong thu muc goc GitHub"
@@ -37,7 +37,7 @@ jobs:
           Expand-Archive -Path $zip -DestinationPath "source" -Force
 
           if (!(Test-Path "source/main.py")) {
-            throw "Khong tim thay source/main.py. Hay kiem tra cau truc ZIP."
+            throw "Khong tim thay source/main.py"
           }
 
           if (!(Test-Path "source/requirements.txt")) {
@@ -53,7 +53,7 @@ jobs:
           Get-ChildItem "source/morse_trainer" -Directory -Filter "__pycache__" |
             Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
-      # 4. Cài thư viện
+      # 4. Cài đặt thư viện
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -103,7 +103,7 @@ jobs:
 
           Compress-Archive `
             -Path "portable/*" `
-            -DestinationPath "MORSE-TRAINER-V1.3-PORTABLE.zip" `
+            -DestinationPath "MORSE-TRAINER-V1.4-PORTABLE.zip" `
             -CompressionLevel Optimal `
             -Force
 
@@ -111,14 +111,14 @@ jobs:
       - name: Check package size
         shell: pwsh
         run: |
-          $size = (Get-Item "MORSE-TRAINER-V1.3-PORTABLE.zip").Length / 1MB
+          $size = (Get-Item "MORSE-TRAINER-V1.4-PORTABLE.zip").Length / 1MB
           Write-Host "Portable size: $([math]::Round($size, 2)) MB"
 
       # 8. Xuất file Portable
       - name: Upload Portable
         uses: actions/upload-artifact@v4
         with:
-          name: MORSE-TRAINER-V1.3-PORTABLE
-          path: MORSE-TRAINER-V1.3-PORTABLE.zip
+          name: MORSE-TRAINER-V1.4-PORTABLE
+          path: MORSE-TRAINER-V1.4-PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
