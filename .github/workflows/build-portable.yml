@@ -14,16 +14,17 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      # 1. Lấy mã nguồn từ GitHub
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 2. Cài đặt Python
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
-          cache-dependency-path: source/requirements.txt
 
+      # 3. Giải nén mã nguồn
       - name: Extract source ZIP
         shell: pwsh
         run: |
@@ -33,10 +34,16 @@ jobs:
             throw "Khong tim thay source/main.py"
           }
 
-          Remove-Item "source/__pycache__" -Recurse -Force -ErrorAction SilentlyContinue
-          Get-ChildItem "source/morse_trainer" -Directory -Filter "__pycache__" |
-            Remove-Item -Recurse -Force
+          if (!(Test-Path "source/requirements.txt")) {
+            throw "Khong tim thay source/requirements.txt"
+          }
 
+          Remove-Item "source/__pycache__" -Recurse -Force -ErrorAction SilentlyContinue
+
+          Get-ChildItem "source/morse_trainer" -Directory -Filter "__pycache__" |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+      # 4. Cài đặt thư viện
       - name: Install dependencies
         shell: pwsh
         run: |
@@ -44,6 +51,7 @@ jobs:
           pip install -r source/requirements.txt
           pip install pyinstaller
 
+      # 5. Build Portable tối ưu
       - name: Build optimized Portable
         shell: pwsh
         run: |
@@ -75,6 +83,7 @@ jobs:
             throw "Khong tao duoc MORSE TRAINER.exe"
           }
 
+      # 6. Đóng gói Portable
       - name: Package Portable
         shell: pwsh
         run: |
@@ -88,12 +97,14 @@ jobs:
             -CompressionLevel Optimal `
             -Force
 
+      # 7. Kiểm tra dung lượng
       - name: Check package size
         shell: pwsh
         run: |
           $size = (Get-Item "MORSE-TRAINER-PORTABLE.zip").Length / 1MB
           Write-Host "Portable size: $([math]::Round($size, 2)) MB"
 
+      # 8. Xuất file tải xuống
       - name: Upload Portable
         uses: actions/upload-artifact@v4
         with:
