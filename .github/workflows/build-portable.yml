@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.19 Portable
+name: Build HUAN LUYEN MORSE V2.22 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_19_SOURCE.zip"
+      - "MORSE_TRAINER_V2_22_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,11 +26,22 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_19_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_22_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
           if (!(Test-Path "source/morse_trainer/assets/app_background.png")) { throw "Application background asset missing." }
+          $icons = @("book.png","headphones.png","antenna.png","checklist.png","people.png","chart.png","calendar.png")
+          foreach ($icon in $icons) {
+            if (!(Test-Path "source/morse_trainer/assets/home_icons/$icon")) { throw "Missing home icon: $icon" }
+          }
+          $uiIcons = @("settings","help","minimize","maximize","close","home","book","headphones","info","antenna","checklist","people","chart","calendar","play","pause","stop","replay","read","export","create","paste","clear","save","numbers","letters","abbrev","basic")
+          foreach ($icon in $uiIcons) {
+            if (!(Test-Path "source/morse_trainer/assets/ui_icons/$icon.png")) { throw "Missing UI icon: $icon.png" }
+          }
+          foreach ($icon in @("settings","help","minimize","maximize","close","home","book","headphones","info")) {
+            if (!(Test-Path "source/morse_trainer/assets/ui_icons/${icon}_gold.png")) { throw "Missing gold UI icon: ${icon}_gold.png" }
+          }
 
       - name: Install Python dependencies
         working-directory: source
@@ -72,7 +83,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.19" `
+            --name "HUAN_LUYEN_MORSE_V2.22" `
             --hidden-import lameenc `
             --collect-all piper `
             --collect-all piper_phonemize `
@@ -84,7 +95,7 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.19/HUAN_LUYEN_MORSE_V2.19.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.22/HUAN_LUYEN_MORSE_V2.22.exe")) {
             throw "Portable EXE was not created."
           }
 
@@ -94,14 +105,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.19/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.19_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.22/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.22_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.19_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.19_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.22_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.22_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
