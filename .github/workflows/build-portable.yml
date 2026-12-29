@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.32 Portable
+name: Build HUAN LUYEN MORSE V2.34 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_32_SOURCE.zip"
+      - "MORSE_TRAINER_V2_34_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,18 +26,18 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_32_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_34_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
           if (!(Test-Path "source/morse_trainer/assets/app_background.png")) { throw "Application background asset missing." }
           if (!(Test-Path "source/morse_trainer/assets/header_original.jpg")) { throw "Original header asset missing." }
           if (!(Test-Path "source/morse_trainer/assets/app.ico")) { throw "Application ICO missing." }
-          $icons = @("book.png","headphones.png","antenna.png","checklist.png","people.png","chart.png","calendar.png","speed.png","wave.png","people_quick.png")
+          $icons = @("book.png","headphones.png","antenna.png","checklist.png","people.png","chart.png","calendar.png","speed.png","wave.png","people_quick.png","exercise.png","training.png")
           foreach ($icon in $icons) {
             if (!(Test-Path "source/morse_trainer/assets/home_icons/$icon")) { throw "Missing home icon: $icon" }
           }
-          $uiIcons = @("settings","help","minimize","maximize","close","home","book","headphones","info","antenna","checklist","people","chart","calendar","play","pause","stop","replay","read","export","create","paste","clear","save","numbers","letters","abbrev","basic")
+          $uiIcons = @("settings","help","minimize","maximize","close","home","book","headphones","info","antenna","checklist","people","chart","calendar","play","pause","stop","replay","read","export","create","paste","clear","save","numbers","letters","abbrev","basic","exercise","training")
           foreach ($icon in $uiIcons) {
             if (!(Test-Path "source/morse_trainer/assets/ui_icons/$icon.png")) { throw "Missing UI icon: $icon.png" }
           }
@@ -58,11 +58,17 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path models | Out-Null
-          $base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium"
-          Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx" -OutFile "models/vi_VN-vais1000-medium.onnx"
-          Invoke-WebRequest "$base/vi_VN-vais1000-medium.onnx.json" -OutFile "models/vi_VN-vais1000-medium.onnx.json"
-          if ((Get-Item "models/vi_VN-vais1000-medium.onnx").Length -lt 1000000) {
-            throw "Vietnamese voice model download appears incomplete."
+          # Pinned Vietnamese male Piper model, with download integrity check.
+          $base = "https://huggingface.co/congchualong/piper-voices/resolve/f5d9aeffc0742fb7cc2f656620f25a3fc4efce24"
+          Invoke-WebRequest "$base/duyoryx.onnx" -OutFile "models/duyoryx.onnx"
+          Invoke-WebRequest "$base/duyoryx.onnx.json" -OutFile "models/duyoryx.onnx.json"
+          $sha = (Get-FileHash "models/duyoryx.onnx" -Algorithm SHA256).Hash.ToLower()
+          if ($sha -ne "ab279909f347982269516279b7aa81ed16982bb3bfe06176f851f2f014048e46") {
+            throw "Vietnamese male voice model checksum mismatch."
+          }
+          $voice = Get-Content "models/duyoryx.onnx.json" -Raw | ConvertFrom-Json
+          if ($voice.audio.sample_rate -ne 22050 -or $voice.espeak.voice -ne "vi" -or $voice.num_speakers -ne 1) {
+            throw "Vietnamese male voice configuration mismatch."
           }
 
       - name: Check Python syntax and audio tests
@@ -86,7 +92,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.32" `
+            --name "HUAN_LUYEN_MORSE_V2.34" `
             --icon "morse_trainer/assets/app.ico" `
             --hidden-import lameenc `
             --collect-all piper `
@@ -99,7 +105,7 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.32/HUAN_LUYEN_MORSE_V2.32.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.34/HUAN_LUYEN_MORSE_V2.34.exe")) {
             throw "Portable EXE was not created."
           }
 
@@ -107,7 +113,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.32/HUAN_LUYEN_MORSE_V2.32.exe" "morse_trainer/assets/app.ico"
+          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.34/HUAN_LUYEN_MORSE_V2.34.exe" "morse_trainer/assets/app.ico"
           if ($LASTEXITCODE -ne 0) { throw "EXE icon verification failed." }
 
       - name: Package Portable ZIP
@@ -116,14 +122,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.32/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.32_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.34/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.34_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.32_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.32_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.34_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.34_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
