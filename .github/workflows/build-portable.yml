@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.26 Portable
+name: Build HUAN LUYEN MORSE V2.28 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_26_SOURCE.zip"
+      - "MORSE_TRAINER_V2_28_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_26_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_28_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
@@ -83,7 +83,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.26" `
+            --name "HUAN_LUYEN_MORSE_V2.28" `
             --hidden-import lameenc `
             --collect-all piper `
             --collect-all piper_phonemize `
@@ -95,7 +95,7 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.26/HUAN_LUYEN_MORSE_V2.26.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.28/HUAN_LUYEN_MORSE_V2.28.exe")) {
             throw "Portable EXE was not created."
           }
 
@@ -105,14 +105,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.26/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.26_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.28/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.28_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.26_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.26_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.28_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.28_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
