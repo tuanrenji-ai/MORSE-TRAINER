@@ -66,10 +66,17 @@ jobs:
           if ($sha -ne "ab279909f347982269516279b7aa81ed16982bb3bfe06176f851f2f014048e46") {
             throw "Vietnamese male voice model checksum mismatch."
           }
-          $voice = Get-Content "models/duyoryx.onnx.json" -Raw | ConvertFrom-Json
-          if ($voice.audio.sample_rate -ne 22050 -or $voice.espeak.voice -ne "vi" -or $voice.num_speakers -ne 1) {
-            throw "Vietnamese male voice configuration mismatch."
-          }
+          # JSON phoneme keys are case-sensitive (e.g. x and X).
+          # Use Python rather than PowerShell's default case-insensitive JSON object.
+          @'
+          import json
+          from pathlib import Path
+          voice = json.loads(Path("models/duyoryx.onnx.json").read_text(encoding="utf-8-sig"))
+          if (voice["audio"]["sample_rate"], voice["espeak"]["voice"], voice["num_speakers"]) != (22050, "vi", 1):
+              raise SystemExit("Vietnamese male voice configuration mismatch.")
+          print("Vietnamese male voice configuration verified.")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Vietnamese voice configuration validation failed." }
 
       - name: Check Python syntax and audio tests
         working-directory: source
