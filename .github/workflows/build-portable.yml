@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.37 Portable
+name: Build HUAN LUYEN MORSE V2.38 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_37_SOURCE.zip"
+      - "MORSE_TRAINER_V2_38_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_37_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_38_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
@@ -40,6 +40,9 @@ jobs:
           foreach ($voice in @("hoang_nam","gia_bao","quang_huy","thanh_phong","huu_dat")) {
             if (!(Test-Path "source/morse_trainer/assets/voice_bank/$voice.npz")) {
               throw "Missing fixed-symbol offline audio bank: $voice"
+            }
+            if (!(Test-Path "source/morse_trainer/assets/voice_bank/${voice}_exercise.npz")) {
+              throw "Missing fixed-phrase exercise offline audio bank: $voice"
             }
           }
           $uiIcons = @("settings","help","minimize","maximize","close","home","book","headphones","info","antenna","checklist","people","chart","calendar","play","pause","stop","replay","read","export","create","paste","clear","save","numbers","letters","abbrev","basic","exercise","training")
@@ -57,13 +60,6 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pyinstaller pytest pefile
-
-      - name: Download Vietnamese offline voice
-        working-directory: source
-        shell: pwsh
-        run: |
-          python tools/download_voice.py
-          if ($LASTEXITCODE -ne 0) { throw "Vietnamese offline voice download or verification failed." }
 
       - name: Check Python syntax and audio tests
         working-directory: source
@@ -100,29 +96,37 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.37" `
+            --name "HUAN_LUYEN_MORSE_V2.38" `
             --icon "morse_trainer/assets/app.ico" `
             --hidden-import lameenc `
-            --collect-all korvatts `
-            --collect-all soundfile `
-            --collect-all _soundfile_data `
-            --collect-all onnxruntime `
-            --add-data "models;models" `
+            --exclude-module korvatts `
+            --exclude-module onnxruntime `
+            --exclude-module torch `
+            --exclude-module soundfile `
+            --add-data "models/LICENSE_APACHE_2_0.txt;models" `
+            --add-data "models/VOICE_MODEL_ATTRIBUTION.txt;models" `
             --add-data "morse_trainer/assets;morse_trainer/assets" `
             --exclude-module PySide6.QtWebEngineCore `
             --exclude-module PySide6.QtWebEngineWidgets `
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.37/HUAN_LUYEN_MORSE_V2.37.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.38/HUAN_LUYEN_MORSE_V2.38.exe")) {
             throw "Portable EXE was not created."
           }
+          $dist = "dist/HUAN_LUYEN_MORSE_V2.38"
+          $ai = Get-ChildItem $dist -Recurse -Force | Where-Object {
+            $_.Extension -eq ".onnx" -or $_.Name -match "^(onnxruntime|korvatts|torch)([._-]|$)"
+          }
+          if ($ai) { throw "Unexpected AI runtime/model in lightweight Portable: $($ai.FullName -join ', ')" }
+          $total = (Get-ChildItem $dist -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host ("Uncompressed portable: {0:N1} MB" -f ($total/1000000))
 
       - name: Verify embedded Windows executable icon
         working-directory: source
         shell: pwsh
         run: |
-          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.37/HUAN_LUYEN_MORSE_V2.37.exe" "morse_trainer/assets/app.ico"
+          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.38/HUAN_LUYEN_MORSE_V2.38.exe" "morse_trainer/assets/app.ico"
           if ($LASTEXITCODE -ne 0) { throw "EXE icon verification failed." }
 
       - name: Package Portable ZIP
@@ -131,14 +135,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.37/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.37_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.38/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.38_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.37_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.37_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.38_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.38_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
