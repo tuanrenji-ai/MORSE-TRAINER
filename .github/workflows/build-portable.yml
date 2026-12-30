@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.34 Portable
+name: Build HUAN LUYEN MORSE V2.35 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_34_SOURCE.zip"
+      - "MORSE_TRAINER_V2_35_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_34_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_35_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
@@ -57,26 +57,8 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path models | Out-Null
-          # Pinned Vietnamese male Piper model, with download integrity check.
-          $base = "https://huggingface.co/congchualong/piper-voices/resolve/f5d9aeffc0742fb7cc2f656620f25a3fc4efce24"
-          Invoke-WebRequest "$base/duyoryx.onnx" -OutFile "models/duyoryx.onnx"
-          Invoke-WebRequest "$base/duyoryx.onnx.json" -OutFile "models/duyoryx.onnx.json"
-          $sha = (Get-FileHash "models/duyoryx.onnx" -Algorithm SHA256).Hash.ToLower()
-          if ($sha -ne "ab279909f347982269516279b7aa81ed16982bb3bfe06176f851f2f014048e46") {
-            throw "Vietnamese male voice model checksum mismatch."
-          }
-          # JSON phoneme keys are case-sensitive (e.g. x and X).
-          # Use Python rather than PowerShell's default case-insensitive JSON object.
-          @'
-          import json
-          from pathlib import Path
-          voice = json.loads(Path("models/duyoryx.onnx.json").read_text(encoding="utf-8-sig"))
-          if (voice["audio"]["sample_rate"], voice["espeak"]["voice"], voice["num_speakers"]) != (22050, "vi", 1):
-              raise SystemExit("Vietnamese male voice configuration mismatch.")
-          print("Vietnamese male voice configuration verified.")
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { throw "Vietnamese voice configuration validation failed." }
+          python tools/download_voice.py
+          if ($LASTEXITCODE -ne 0) { throw "Vietnamese offline voice download or verification failed." }
 
       - name: Check Python syntax and audio tests
         working-directory: source
@@ -99,11 +81,12 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.34" `
+            --name "HUAN_LUYEN_MORSE_V2.35" `
             --icon "morse_trainer/assets/app.ico" `
             --hidden-import lameenc `
-            --collect-all piper `
-            --collect-all piper_phonemize `
+            --collect-all korvatts `
+            --collect-all soundfile `
+            --collect-all _soundfile_data `
             --collect-all onnxruntime `
             --add-data "models;models" `
             --add-data "morse_trainer/assets;morse_trainer/assets" `
@@ -112,7 +95,7 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.34/HUAN_LUYEN_MORSE_V2.34.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.35/HUAN_LUYEN_MORSE_V2.35.exe")) {
             throw "Portable EXE was not created."
           }
 
@@ -120,7 +103,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.34/HUAN_LUYEN_MORSE_V2.34.exe" "morse_trainer/assets/app.ico"
+          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.35/HUAN_LUYEN_MORSE_V2.35.exe" "morse_trainer/assets/app.ico"
           if ($LASTEXITCODE -ne 0) { throw "EXE icon verification failed." }
 
       - name: Package Portable ZIP
@@ -129,14 +112,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.34/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.34_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.35/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.35_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.34_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.34_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.35_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.35_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
