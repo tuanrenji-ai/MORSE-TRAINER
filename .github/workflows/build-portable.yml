@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.43 Portable
+name: Build HUAN LUYEN MORSE V2.44 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_43_SOURCE.zip"
+      - "MORSE_TRAINER_V2_44_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_43_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_44_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
@@ -83,7 +83,7 @@ jobs:
           $env:QT_STYLE_OVERRIDE = "Fusion"
           foreach ($scale in @("1.25", "1.5", "2")) {
             $env:QT_SCALE_FACTOR = $scale
-            python -m pytest -q tests/test_v235.py tests/test_v233.py::test_new_pages_fit tests/test_v232.py::test_equal_five_columns tests/test_v230_pages.py::test_lesson_and_receiver_layout tests/test_v236.py::test_exercise_settings_cards_visible tests/test_v240.py::test_advanced_page_layout_and_minute_data tests/test_v241.py::test_home_guide_and_uniform_footer tests/test_v242.py::test_scrollable_minute_picker tests/test_v243.py::test_home_photo_strip_is_visible_and_proportional
+            python -m pytest -q tests/test_v235.py tests/test_v233.py::test_new_pages_fit tests/test_v232.py::test_equal_five_columns tests/test_v230_pages.py::test_lesson_and_receiver_layout tests/test_v236.py::test_exercise_settings_cards_visible tests/test_v240.py::test_advanced_page_layout_and_minute_data tests/test_v241.py::test_home_guide_and_uniform_footer tests/test_v242.py::test_scrollable_minute_picker tests/test_v243.py::test_home_photo_strip_is_visible_and_proportional tests/test_v244.py::test_read_mode_controls_visible_and_check_works
             if ($LASTEXITCODE -ne 0) { throw "Layout tests failed at scale $scale." }
           }
 
@@ -96,7 +96,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.43" `
+            --name "HUAN_LUYEN_MORSE_V2.44" `
             --icon "morse_trainer/assets/app.ico" `
             --hidden-import lameenc `
             --exclude-module korvatts `
@@ -111,10 +111,10 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.43/HUAN_LUYEN_MORSE_V2.43.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.44/HUAN_LUYEN_MORSE_V2.44.exe")) {
             throw "Portable EXE was not created."
           }
-          $dist = "dist/HUAN_LUYEN_MORSE_V2.43"
+          $dist = "dist/HUAN_LUYEN_MORSE_V2.44"
           $ai = Get-ChildItem $dist -Recurse -Force | Where-Object {
             $_.Extension -eq ".onnx" -or $_.Name -match "^(onnxruntime|korvatts|torch)([._-]|$)"
           }
@@ -126,7 +126,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.43/HUAN_LUYEN_MORSE_V2.43.exe" "morse_trainer/assets/app.ico"
+          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.44/HUAN_LUYEN_MORSE_V2.44.exe" "morse_trainer/assets/app.ico"
           if ($LASTEXITCODE -ne 0) { throw "EXE icon verification failed." }
 
       - name: Package Portable ZIP
@@ -135,14 +135,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.43/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.43_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.44/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.44_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.43_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.43_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.44_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.44_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
