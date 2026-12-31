@@ -1,11 +1,11 @@
-name: Build HUAN LUYEN MORSE V2.45 Portable
+name: Build HUAN LUYEN MORSE V2.46 Portable
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
     paths:
-      - "MORSE_TRAINER_V2_45_SOURCE.zip"
+      - "MORSE_TRAINER_V2_46_SOURCE.zip"
       - ".github/workflows/build-portable.yml"
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
       - name: Extract source ZIP
         shell: pwsh
         run: |
-          $zip = "MORSE_TRAINER_V2_45_SOURCE.zip"
+          $zip = "MORSE_TRAINER_V2_46_SOURCE.zip"
           if (!(Test-Path $zip)) { throw "Missing $zip in repository root." }
           Expand-Archive -Path $zip -DestinationPath "source" -Force
           if (!(Test-Path "source/main.py")) { throw "main.py missing from source archive." }
@@ -96,7 +96,7 @@ jobs:
             --clean `
             --windowed `
             --onedir `
-            --name "HUAN_LUYEN_MORSE_V2.45" `
+            --name "HUAN_LUYEN_MORSE_V2.46" `
             --icon "morse_trainer/assets/app.ico" `
             --hidden-import lameenc `
             --exclude-module korvatts `
@@ -111,10 +111,10 @@ jobs:
             --exclude-module PySide6.QtQuick `
             --exclude-module PySide6.QtQml `
             main.py
-          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.45/HUAN_LUYEN_MORSE_V2.45.exe")) {
+          if (!(Test-Path "dist/HUAN_LUYEN_MORSE_V2.46/HUAN_LUYEN_MORSE_V2.46.exe")) {
             throw "Portable EXE was not created."
           }
-          $dist = "dist/HUAN_LUYEN_MORSE_V2.45"
+          $dist = "dist/HUAN_LUYEN_MORSE_V2.46"
           $ai = Get-ChildItem $dist -Recurse -Force | Where-Object {
             $_.Extension -eq ".onnx" -or $_.Name -match "^(onnxruntime|korvatts|torch)([._-]|$)"
           }
@@ -126,7 +126,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.45/HUAN_LUYEN_MORSE_V2.45.exe" "morse_trainer/assets/app.ico"
+          python tests/verify_exe_icon.py "dist/HUAN_LUYEN_MORSE_V2.46/HUAN_LUYEN_MORSE_V2.46.exe" "morse_trainer/assets/app.ico"
           if ($LASTEXITCODE -ne 0) { throw "EXE icon verification failed." }
 
       - name: Package Portable ZIP
@@ -135,14 +135,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Compress-Archive `
-            -Path "dist/HUAN_LUYEN_MORSE_V2.45/*" `
-            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.45_PORTABLE.zip" `
+            -Path "dist/HUAN_LUYEN_MORSE_V2.46/*" `
+            -DestinationPath "release/HUAN_LUYEN_MORSE_V2.46_PORTABLE.zip" `
             -Force
 
       - name: Upload Portable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HUAN_LUYEN_MORSE_V2.45_PORTABLE
-          path: source/release/HUAN_LUYEN_MORSE_V2.45_PORTABLE.zip
+          name: HUAN_LUYEN_MORSE_V2.46_PORTABLE
+          path: source/release/HUAN_LUYEN_MORSE_V2.46_PORTABLE.zip
           if-no-files-found: error
           retention-days: 30
